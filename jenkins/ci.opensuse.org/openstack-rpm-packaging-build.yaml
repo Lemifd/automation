@@ -1,0 +1,23 @@
+- project:
+    name: 'openstack-rpm-packaging-build'
+    jobs:
+        - 'openstack-rpm-packaging-sles15-{release}':
+            release: 'Master'
+        - 'openstack-rpm-packaging-sles12-{release}':
+            release: 'Newton'
+        - 'openstack-rpm-packaging-sles12-{release}':
+            release: 'Ocata'
+        - 'openstack-rpm-packaging-sles12-{release}':
+            release: 'Pike'
+        - 'openstack-rpm-packaging-sles12-{release}':
+            release: 'Queens'
+        - 'openstack-rpm-packaging-sles12-{release}':
+            release: 'Rocky'
+        - 'openstack-rpm-packaging-sles15-{release}':
+            release: 'Stein'
+        - 'openstack-rpm-packaging-sles15-{release}':
+            release: 'Train'
+        - 'openstack-rpm-packaging-sles15-{release}':
+            release: 'Ussuri'
+        - 'openstack-rpm-packaging-sles15-{release}':
+            release: 'Victoria'

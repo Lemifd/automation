@@ -1,0 +1,42 @@
+#
+# (c) Copyright 2019 SUSE LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License"); you may
+# not use this file except in compliance with the License. You may obtain
+# a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+# WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+# License for the specific language governing permissions and limitations
+# under the License.
+#
+---
+
+- name: Create temp inventory with all non-admin virtual nodes
+  hosts: "{{ cloud_env }}"
+  gather_facts: False
+  vars:
+    virtual_hosts:
+      - group: controller
+        ips: "{{ hostvars['localhost'].controller_conf_ips | difference([hostvars['localhost'].admin_conf_ip]) }}"
+      - group: compute
+        ips: "{{ hostvars['localhost'].compute_conf_ips }}"
+
+  tasks:
+    - name: Create temp inventory with all non-admin virtual nodes
+      add_host:
+        name: "{{ cloud_env }}-cloud_{{ item.0.group }}_{{ '%04d' | format(item.0.ips.index(item.1) + 1) }}_server"
+        ansible_host: "{{ item.1 }}"
+        ansible_password: "{{ (pxe_boot_enabled and cloud_product=='ardana') | ternary('ardana', 'linux') }}"
+        group: "{{ item.0.group }}, cloud_virt_hosts"
+        ansible_ssh_common_args: >
+          -o ProxyCommand='ssh -o UserKnownHostsFile=/dev/null -o
+          StrictHostKeyChecking=no -W %h:%p -q {{ (pxe_boot_enabled and cloud_product=='ardana') |
+          ternary('ardana', 'root') }}@{{ hostvars[cloud_env].ansible_host }}'
+          -o ControlPath='~/.ansible/cp/{{ cloud_env }}-%r@%h:%p'
+      loop: "{{ virtual_hosts | subelements('ips') }}"
+      loop_control:
+        label: "{{ cloud_env }}-cloud_{{ item.0.group }}_{{ '%04d' | format(item.0.ips.index(item.1) + 1) }}_server - {{ item.1 }}"

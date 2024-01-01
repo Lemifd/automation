@@ -1,0 +1,35 @@
+- job-template:
+    name: 'cloud-mkcloud{version}-job-upgrade-nondisruptive-ha-{arch}'
+    node: cloud-trigger
+    disabled: '{obj:disabled}'
+
+    triggers:
+      - timed: '32 22 * * *'
+
+    logrotate:
+      numToKeep: -1
+      daysToKeep: 7
+
+    builders:
+      - trigger-builds:
+        - project: openstack-mkcloud
+          condition: SUCCESS
+          block: true
+          current-parameters: true
+          predefined-parameters: |
+            TESTHEAD=1
+            cloudsource=develcloud{previous_version}
+            upgrade_cloudsource=develcloud{version}
+            nodenumber=5
+            hacloud=1
+            want_sbd=1
+            storage_method=swift
+            cinder_backend=nfs
+            want_nodesupgrade=1
+            want_ping_running_instances=1
+            want_trove_proposal=0
+            want_barbican_proposal=0
+            want_sahara_proposal=0
+            mkcloudtarget=instonly setuplonelynodes lonelynode_nfs_server proposal testpreupgrade addupdaterepo runupdate cloudupgrade testpostupgrade testsetup
+            label={label}
+            job_name=cloud-mkcloud{version}-job-upgrade-nondisruptive-ha-{arch}

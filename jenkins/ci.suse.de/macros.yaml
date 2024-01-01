@@ -1,0 +1,28 @@
+---
+- wrapper:
+    name: mkphyscloud-qa-common-wrappers
+    wrappers:
+      - build-name:
+          name: '#${BUILD_NUMBER}: ${ENV,var="cloudsource"}'
+      - timestamps
+
+- wrapper:
+    name: mkphyscloud-qa-build-name-wrapper
+    wrappers: 
+      - build-name:
+          name: '#${BUILD_NUMBER} ${ENV,var="cloudsource"} - qa${ENV,var="hw_number"} ${ENV,var="networkingplugin"}:${ENV,var="networkingmode"}'
+      - timestamps
+
+- publisher:
+    name: mkphyscloud-qa-common-publishers
+    publishers:
+      - archive:
+          artifacts: .artifacts/**
+          allow-empty: 'true'
+
+- builder:
+    name: trackupstream
+    builders:
+      - update-automation
+      - shell: |
+          ~/github.com/SUSE-Cloud/automation/scripts/jenkins/track-upstream-internal.sh

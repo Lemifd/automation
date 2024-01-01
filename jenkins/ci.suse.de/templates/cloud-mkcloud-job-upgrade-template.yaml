@@ -1,0 +1,26 @@
+- job-template:
+    name: 'cloud-mkcloud{version}-job-upgrade-{arch}'
+    node: cloud-trigger
+    disabled: true
+
+    triggers:
+      - timed: '32 22 * * *'
+
+    logrotate:
+      numToKeep: -1
+      daysToKeep: 7
+
+    builders:
+      - trigger-builds:
+        - project: openstack-mkcloud
+          condition: SUCCESS
+          block: true
+          current-parameters: true
+          predefined-parameters: |
+            TESTHEAD=1
+            cloudsource=develcloud{previous_version}
+            upgrade_cloudsource=develcloud{version}
+            nodenumber=2
+            mkcloudtarget=plain_with_upgrade testsetup rebootcloud
+            label={label}
+            job_name=cloud-mkcloud{version}-job-upgrade-{arch}

@@ -1,0 +1,124 @@
+- job:
+    name: 'openstack-submit-project'
+    node: openstack-trackupstream
+
+    parameters:
+      - string:
+          name: project
+          default: None
+          description: name of the main project that should be updated with packages from its staging project
+      - string:
+          name: subproject
+          default: None
+          description: Name of the subproject that acts as staging project.
+      - string:
+          name: package_whitelist
+          default: ""
+          description: space separated strings to white list filter the package names (strings are prefixes)
+      - string:
+          name: package_blacklist
+          default: ""
+          description: space separated strings to black list filter the package names (strings are prefixes)
+      - string:
+          name: starttime
+          default: None
+          description: UNIX timestamp of when succeeding test was started to avoid copying broken versions
+    wrappers:
+      - build-name:
+          name: 'submit ${ENV,var="project"}'
+
+    builders:
+      - shell: |
+          # to debug set E=echo
+          E=
+
+          if [[ ! $starttime ]] ; then
+              echo "FATAL: calling script needs to specify starttime"
+              exit 1
+          fi
+
+          case $subproject in
+              None) echo "No valid 'subproject' provided - defaults for safety reasons to 'None'"
+                    exit 1
+              ;;
+              "-")  echo "Subproject set to '-': skip job, do not fail (eg. for Master project)"
+                    exit 0
+              ;;
+          esac
+
+          bs=IBS
+          osc="osc -A https://api.suse.de"
+
+          cos=$project
+          coss=$cos:$subproject
+          ecos=
+          eard=
+          oscbuilddist=SLE_12_SP1
+          bs_checkout=/home/jenkins/${bs}_CHECKOUT/$coss
+          submitcmd="$osc copypac -K -e"
+
+          case $project in
+              Devel:Cloud:6)
+                  ecos=systemsmanagement:crowbar:3.0
+              ;;
+              Devel:Cloud:6:SAP)
+                  ecos=systemsmanagement:crowbar:3.1
+              ;;
+              Devel:Cloud:7)
+                  oscbuilddist=SLE_12_SP2
+                  ecos=systemsmanagement:crowbar:4.0
+              ;;
+              Devel:Cloud:8)
+                  oscbuilddist=SLE_12_SP3
+                  ecos=systemsmanagement:crowbar:5.0
+                  eard=systemsmanagement:Ardana:8
+              ;;
+              Devel:Cloud:9)
+                  oscbuilddist=SLE_12_SP4
+                  ecos=systemsmanagement:crowbar:6.0
+                  eard=systemsmanagement:Ardana:9
+              ;;
+              *) echo "Please add support for the project: $project"
+                  exit 1
+          esac
+
+          pkg_white=$(awk '{$1=$1};1 {gsub(" ", "|");}1' <<< "${package_whitelist}")
+          pkg_black=$(awk '{$1=$1};1 {gsub(" ", "|");}1' <<< "${package_blacklist}")
+          [ -n "$pkg_black" ] || pkg_black=there-was-no-blacklist
+
+          for component in `$osc ls $coss 2>/dev/null | grep -E "^(${pkg_white})" | grep -Ev "^(${pkg_black})" | grep -v "^_product"` ; do
+              cd $bs_checkout
+              if [[ ! -d $component ]] ; then
+                  $osc co -o $component $coss $component
+              fi
+              cd $component
+
+              if ! grep -q "<linkinfo" .osc/_files ; then
+                  echo "Error: package $component in $subproject (staging) is not a link to non-staging."
+                  exit 2
+              fi
+
+              # avoid copying untested versions
+              lastchange=$($osc api "source/$coss/$component/_history" | perl -ne 'if(m/<time>(\d+)</) {print $1; exit 0}')
+              if [[ $lastchange -gt $starttime ]] ; then
+                  echo "Skipping $component due to a change after the test in the previous job started. test start time: $starttime :: last change: $lastchange"
+                  continue
+              fi
+
+              if $osc rdiff $cos $component $coss | grep .  && ( [ "$component" = "_product" ] || $osc r $coss $component -r $oscbuilddist -a x86_64 | grep 'succeeded' )
+              then
+                  if [[ "$component" =~ -doc$ ]] ; then
+                      echo "Skipping *-doc package: $component"
+                      continue
+                  fi
+
+                  # submit package
+                  $E $submitcmd $coss $component $cos || :
+                  if [[ $ecos && $component =~ ^crowbar ]] ; then
+                      $E $submitcmd $coss $component -t https://api.opensuse.org/ $ecos || :
+                  fi
+                  if [[ $eard && $component =~ ^ardana ]] ; then
+                      $E $submitcmd $coss $component -t https://api.opensuse.org/ $eard || :
+                  fi
+              fi
+          done

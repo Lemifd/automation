@@ -1,0 +1,216 @@
+
+- project:
+    name: cloud-ardana-job-mu-entry-scale-kvm-x86_64
+    reserve_env: false
+    updates_test_enabled: false
+    scenario_name: entry-scale-kvm
+    clm_model: standalone
+    controllers: '3'
+    computes: '2'
+    ses_enabled: true
+    ses_rgw_enabled: false
+    tempest_retry_failed: 'true'
+    update_services_serial: 'true'
+    triggers: []
+    ardana_job:
+      - cloud-ardana8-job-mu-entry-scale-kvm-deploy-x86_64:
+          cloudsource: GM8+up
+          update_after_deploy: false
+          reboot_after_deploy: true
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,barbican,fwaas,vpnaas,\
+            designate,heat,manila,ceilometer,magnum,freezer,monasca,lbaas"
+      - cloud-ardana8-job-mu-entry-scale-kvm-update-x86_64:
+          cloudsource: GM8+up
+          update_after_deploy: true
+          reboot_after_deploy: false
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,barbican,fwaas,vpnaas,\
+            designate,heat,ceilometer,magnum,freezer,monasca,lbaas"
+      - cloud-ardana9-job-mu-entry-scale-kvm-deploy-x86_64:
+          cloudsource: GM9+up
+          update_after_deploy: false
+          reboot_after_deploy: true
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,barbican,fwaas,\
+            designate,heat,manila,magnum,monasca,lbaas,octavia"
+      - cloud-ardana9-job-mu-entry-scale-kvm-update-x86_64:
+          cloudsource: GM9+up
+          update_after_deploy: true
+          reboot_after_deploy: false
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,barbican,fwaas,\
+            designate,heat,magnum,monasca,lbaas,octavia"
+    jobs:
+      - '{ardana_job}'
+
+
+- project:
+    name: cloud-crowbar-job-mu-no-ha-x86_64
+    reserve_env: false
+    updates_test_enabled: false
+    reboot_after_deploy: true
+    scenario_name: standard
+    controllers: '1'
+    computes: '2'
+    tempest_retry_failed: 'true'
+    triggers: []
+    crowbar_job:
+      - cloud-crowbar7-job-mu-no-ha-deploy-x86_64:
+          cloudsource: GM7+up
+          ses_enabled: false
+          update_after_deploy: false
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,ceilometer,fwaas,\
+            trove,aodh,heat,magnum,manila,lbaas"
+      - cloud-crowbar7-job-mu-no-ha-update-x86_64:
+          cloudsource: GM7+up
+          ses_enabled: false
+          update_after_deploy: true
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,ceilometer,fwaas,\
+            trove,aodh,heat,magnum,manila,lbaas"
+      - cloud-crowbar8-job-mu-no-ha-deploy-x86_64:
+          cloudsource: GM8+up
+          ses_enabled: true
+          update_after_deploy: false
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,ceilometer,barbican,\
+            fwaas,designate,trove,aodh,heat,magnum,manila,lbaas"
+      - cloud-crowbar8-job-mu-no-ha-update-x86_64:
+          cloudsource: GM8+up
+          ses_enabled: true
+          update_after_deploy: true
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,ceilometer,barbican,\
+            fwaas,designate,trove,aodh,heat,magnum,manila,lbaas"
+      - cloud-crowbar9-job-mu-no-ha-deploy-x86_64:
+          cloudsource: GM9+up
+          ses_enabled: true
+          update_after_deploy: false
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,barbican,fwaas,\
+            designate,heat,magnum,manila,lbaas,octavia"
+      - cloud-crowbar9-job-mu-no-ha-update-x86_64:
+          cloudsource: GM9+up
+          ses_enabled: true
+          update_after_deploy: true
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,barbican,fwaas,\
+            designate,heat,magnum,manila,lbaas,octavia"
+    jobs:
+      - '{crowbar_job}'
+
+- project:
+    name: cloud-crowbar-job-mu-ha-x86_64
+    reserve_env: false
+    updates_test_enabled: false
+    reboot_after_deploy: true
+    scenario_name: standard
+    controllers: '3'
+    computes: '2'
+    tempest_retry_failed: 'true'
+    triggers: []
+    crowbar_job:
+      - cloud-crowbar7-job-mu-ha-deploy-x86_64:
+          cloudsource: GM7+up
+          ses_enabled: false
+          update_after_deploy: false
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,ceilometer,fwaas,\
+            trove,aodh,heat,magnum,manila,lbaas"
+      - cloud-crowbar7-job-mu-ha-update-x86_64:
+          cloudsource: GM7+up
+          ses_enabled: false
+          update_after_deploy: true
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,ceilometer,fwaas,\
+            trove,aodh,heat,magnum,manila,lbaas"
+      - cloud-crowbar8-job-mu-ha-deploy-x86_64:
+          cloudsource: GM8+up
+          ses_enabled: true
+          update_after_deploy: false
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,ceilometer,barbican,\
+            fwaas,designate,trove,aodh,heat,magnum,manila,lbaas"
+      - cloud-crowbar8-job-mu-ha-update-x86_64:
+          cloudsource: GM8+up
+          ses_enabled: true
+          update_after_deploy: true
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,ceilometer,barbican,\
+            fwaas,designate,trove,aodh,heat,magnum,manila,lbaas"
+      - cloud-crowbar9-job-mu-ha-deploy-x86_64:
+          cloudsource: GM9+up
+          ses_enabled: true
+          update_after_deploy: false
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,barbican,fwaas,\
+            designate,heat,magnum,manila,lbaas,octavia"
+      - cloud-crowbar9-job-mu-ha-update-x86_64:
+          cloudsource: GM9+up
+          ses_enabled: true
+          update_after_deploy: true
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,barbican,fwaas,\
+            designate,heat,magnum,manila,lbaas,octavia"
+    jobs:
+      - '{crowbar_job}'
+
+- project:
+    name: cloud-crowbar-job-mu-linuxbridge-x86_64
+    reserve_env: false
+    updates_test_enabled: false
+    reboot_after_deploy: true
+    tempest_retry_failed: 'true'
+    neutron_networkingplugin: linuxbridge
+    crowbar_networkingmode: team
+    scenario_name: standard
+    controllers: '1'
+    computes: '2'
+    triggers: []
+    crowbar_job:
+      - cloud-crowbar7-job-mu-linuxbridge-deploy-x86_64:
+          cloudsource: GM7+up
+          ses_enabled: false
+          update_after_deploy: false
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,ceilometer,fwaas,\
+            trove,aodh,heat,magnum,manila,lbaas"
+      - cloud-crowbar7-job-mu-linuxbridge-update-x86_64:
+          cloudsource: GM7+up
+          ses_enabled: false
+          update_after_deploy: true
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,ceilometer,fwaas,\
+            trove,aodh,heat,magnum,manila,lbaas"
+      - cloud-crowbar8-job-mu-linuxbridge-deploy-x86_64:
+          cloudsource: GM8+up
+          ses_enabled: true
+          update_after_deploy: false
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,ceilometer,barbican,\
+            fwaas,designate,trove,aodh,heat,magnum,manila,lbaas"
+      - cloud-crowbar8-job-mu-linuxbridge-update-x86_64:
+          cloudsource: GM8+up
+          ses_enabled: true
+          update_after_deploy: true
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,ceilometer,barbican,\
+            fwaas,designate,trove,aodh,heat,magnum,manila,lbaas"
+      - cloud-crowbar9-job-mu-linuxbridge-deploy-x86_64:
+          cloudsource: GM9+up
+          ses_enabled: true
+          update_after_deploy: false
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,barbican,fwaas,\
+            designate,heat,magnum,manila,lbaas,octavia"
+      - cloud-crowbar9-job-mu-linuxbridge-update-x86_64:
+          cloudsource: GM9+up
+          ses_enabled: true
+          update_after_deploy: true
+          tempest_filter_list: "\
+            keystone,swift,glance,cinder,neutron,nova,barbican,fwaas,\
+            designate,heat,magnum,manila,lbaas,octavia"
+    jobs:
+      - '{crowbar_job}'

@@ -1,0 +1,115 @@
+- job:
+    name: cloud-mkphyscloud-qa-test-cct
+    node: cloud-mkphyscloud-gate-qa
+    description: |
+      Runs cct tests
+      Useful only for cloud that was built by mkcloud.
+      Mandatory parameter: hw_number
+
+    logrotate:
+      numToKeep: 30
+      daysToKeep: -1
+
+    wrappers:
+      - build-name:
+          name: '#${BUILD_NUMBER} - ${scenario_name} - qa${hw_number} - ${cct_tests}'
+      - timestamps
+    publishers:
+      - mkphyscloud-qa-common-publishers
+
+    concurrent: true
+
+    parameters:
+      - string:
+          name: hw_number
+          default: "2"
+          description: Mandatory, number of the QA cloud server
+
+      - string:
+          name: cct_tests
+          default: features:base
+          description: List of tests separated by plus sign, e.g. features:base+test:func:novaclient
+
+      - string:
+          name: repo_owner
+          default: SUSE-Cloud
+
+      - string:
+          name: cct_repo
+          default: https://github.com/$repo_owner/cct.git
+          description: Git repo url for cct
+
+      - string:
+          name: branch
+          default: master
+          description: Git repo branch name
+
+      - string:
+          name: cct_skip_func_tests
+          default: "1"
+          description: |
+            qa_crowbarsetup.sh runs all functional tests by default. Set to 0 if you want to run those tests
+
+      - string:
+          name: scenario_name
+          description: Optional; scenario name which typically is an integer with a single letter
+
+      - string:
+          name: scenario_job_name
+          description: Optional; name of the scenario jenkins job that is used to trigger this job
+
+      - string:
+          name: scenario_build_number
+          description: Optional; scenario build number that triggered this job
+
+      - bool:
+          name: testsetup
+          default: false
+          description: Run tempest with testsetup() in qa_crowbarsetup.sh script
+
+
+    builders:
+      - shell: |
+          #!/bin/bash -x
+          set +e;
+          admin=crowbar$hw_number;
+          cloud=qa$hw_number;
+          cct_path="/root/github.com/$repo_owner/cct";
+          artifacts_dir=$WORKSPACE/.artifacts
+
+          rm -rf $artifacts_dir
+          mkdir -p $artifacts_dir
+          result=0
+
+          ssh root@$admin "
+            export cloud=$cloud;
+            export cct_tests=$cct_tests;
+            export cct_git_url=$cct_repo;
+            export cct_checkout_branch=$branch;
+            export cct_skip_func_tests=$cct_skip_func_tests;
+            export testsetup=$testsetup;
+          " '
+            set +e;
+            hostname -f;
+            source scripts/qa_crowbarsetup.sh
+            source mkcloud.config
+
+            if [ "$testsetup" == true ] ; then
+              if ! grep -q want_tempest=0 mkcloud.config ; then
+                echo "want_tempest=0" >> mkcloud.config
+              fi
+              bash -x -c "source scripts/qa_crowbarsetup.sh; onadmin_testsetup"
+              result=$?
+            fi
+
+            get_novacontroller
+            oncontroller prepare_functional_tests
+            onadmin_run_cct
+            result=${result: $?}
+            exit $result;
+
+          '|| result=$?
+
+          scp root@$admin:$cct_path/log/cct.log $artifacts_dir/
+
+          exit $result;

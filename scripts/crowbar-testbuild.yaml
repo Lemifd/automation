@@ -1,0 +1,102 @@
+branches:
+  stable/3.0:
+    bs_project:  Devel:Cloud:6:Staging
+    bs_repo:     SLE_12_SP1
+    cloudsource: develcloud6
+  stable/sap/3.0:
+    bs_project:  Devel:Cloud:6:SAP:Staging
+    bs_repo:     SLE_12_SP1
+    cloudsource: develcloud6
+  stable/4.0:
+    bs_project:  Devel:Cloud:7:Staging
+    bs_repo:     SLE_12_SP2
+    cloudsource: develcloud7
+  stable/5.0-pike:
+    bs_project:  Devel:Cloud:8:Staging
+    bs_repo:     SLE_12_SP3
+    cloudsource: develcloud8
+  master:
+    bs_project:  Devel:Cloud:9:Staging
+    bs_repo:     SLE_12_SP4
+    cloudsource: develcloud9
+parameters_template:
+  default: &mkcloud_default
+    nodenumber: 2
+    networkingplugin: openvswitch
+  ha: &mkcloud_ha
+    label: openstack-mkcloud-ha-x86_64
+    nodenumber: 5
+    hacloud: 1
+    want_all_ssl: 1
+    networkingmode: vxlan
+    clusterconfig: "data+services+network=3"
+  hyperv: &mkcloud_hyperv
+    networkingplugin: linuxbridge
+    libvirt_type: hyperv
+    networkingmode: vlan
+  ceph: &mkcloud_ceph
+    nodenumber: 4
+    want_ceph: 1
+    networkingplugin: linuxbridge
+  sap:  &mkcloud_sap
+    cloudsource: develcloud6
+    want_cd: 1
+    label: openstack-mkcloud-DMZ-x86_64
+    hacloud: 1
+    storage_method: swift
+    nodenumber: 10
+    clusterconfig: data=2:services=3:network=3
+parameters:
+  default:
+    standard: *mkcloud_default
+  crowbar/crowbar-core:
+    standard: *mkcloud_default
+    ha: *mkcloud_ha
+  crowbar/crowbar-openstack:
+    standard: *mkcloud_default
+    ha: *mkcloud_ha
+  crowbar/crowbar-ha:
+    standard: *mkcloud_ha
+  crowbar/crowbar-hyperv:
+    standard: *mkcloud_hyperv
+  crowbar/crowbar-ceph:
+    standard: *mkcloud_ceph
+  crowbar/barclamp-ceph:
+    standard: *mkcloud_ceph
+  crowbar/barclamp-hyperv:
+    standard: *mkcloud_hyperv
+  crowbar/barclamp-pacemaker:
+    standard: *mkcloud_ha
+  sap-oc/crowbar:
+    standard: *mkcloud_sap
+  sap-oc/crowbar-ceph:
+    standard: *mkcloud_sap
+  sap-oc/crowbar-core:
+    standard: *mkcloud_sap
+  sap-oc/crowbar-ha:
+    standard: *mkcloud_sap
+  sap-oc/crowbar-monitoring:
+    standard: *mkcloud_sap
+  sap-oc/crowbar-openstack:
+    standard: *mkcloud_sap
+mkcloud:
+  job_name: openstack-mkcloud
+  target: all_noreboot
+infrastructure:
+  htdocs_dir: /srv/mkcloud
+  htdocs_url: http://clouddata.cloud.suse.de/mkcloud/
+  osc:
+    cmd: /usr/bin/osc
+    parameters:
+      _global:
+        - -A
+        - https://api.suse.de
+      co:
+        - -c
+        # - --server-side-source-service-files # for SAP
+      build:
+        - --noverify
+        - --trust-all-projects
+        - --noservice # for SAP, to skip local service run, if server side source service files is enabled ; for us because otherwise commented out patches are causing a failure, which is not really relevant.
+  jenkins_job_trigger:
+    cmd: jenkins/jenkins-job-trigger

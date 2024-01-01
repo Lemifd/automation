@@ -1,0 +1,14 @@
+- project:
+    name: openstack-staging
+    disabled: false
+    release:
+      - Newton
+      - Pike
+      - Rocky
+      - Train
+      - Ussuri
+      - Victoria
+      - Master
+    jobs:
+      - 'openstack-staging-{release}'
+

@@ -1,0 +1,12 @@
+  - barclamp: magnum
+    attributes:
+      debug: {{ debug }}
+      trustee:
+        domain_name: magnum
+        domain_admin_name: magnum_domain_admin
+      cert:
+        cert_manager_type: {{ ('barbican' in deployments) | ternary('barbican', 'x509keypair') }}
+{% if versioned_features.magnum_ssl_enabled.enabled %}
+{% include 'barclamps/lib/ssl.yml.j2' %}
+{% endif %}
+{% include 'barclamps/lib/deployment.yml.j2' %}

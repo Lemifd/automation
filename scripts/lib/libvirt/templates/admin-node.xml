@@ -1,0 +1,42 @@
+<domain type='kvm'>
+  <name>$cloud-admin</name>
+  <memory>$admin_node_memory</memory>
+  <currentMemory>$admin_node_memory</currentMemory>
+  <vcpu>$adminvcpus</vcpu>
+  <os>
+    <type arch='$march' machine='$machine'>hvm</type>
+$osloader
+    <nvram>/var/lib/libvirt/$cloud-admin_VARS.fd</nvram>
+    <boot dev='hd'/>
+  </os>
+$cpuflags
+  <clock offset='utc'/>
+  <on_poweroff>preserve</on_poweroff>
+  <on_reboot>restart</on_reboot>
+  <on_crash>preserve</on_crash>
+  <devices>
+    <emulator>$emulator</emulator>
+    <disk type='block' device='disk'>
+      <driver name='qemu' type='raw' cache='unsafe'/>
+      <source dev='$admin_node_disk'/>
+      <target dev='vda' bus='virtio'/>
+      $maindiskaddress
+    </disk>
+    <interface type='network'>
+      <mac address='52:54:00:77:77:70'/>
+      <target dev='$cloud-a'/>
+      <source network='$cloud-admin'/>
+      <model type='virtio'/>
+      <driver name="vhost" queues="2"/>
+      $mainnicaddress
+    </interface>
+$serialdevice
+    <console type='pty'>
+      <target type='$consoletype' port='0'/>
+    </console>
+    <input type='mouse' bus='ps2'/>
+$videodevices
+$memballoon
+$local_repository_mount
+  </devices>
+</domain>

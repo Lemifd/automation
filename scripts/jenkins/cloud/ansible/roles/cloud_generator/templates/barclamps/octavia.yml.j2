@@ -1,0 +1,14 @@
+  - barclamp: octavia
+    attributes:
+      debug: {{ debug }}
+      api:
+        protocol: {{ api_protocol }}
+{% include 'barclamps/lib/ssl.yml.j2' %}
+      certs:
+        # same passphrase used in qa_crowbarsetup.sh setup_octavia_cert to generate the keys
+        passphrase: crowbar
+        server_ca_cert_path: ca.cert.pem
+        server_ca_key_path: private/ca.key.pem
+        client_ca_cert_path: ca.cert.pem
+        client_cert_and_key_path: private/client.cert-and-key.pem
+{% include 'barclamps/lib/deployment.yml.j2' %}

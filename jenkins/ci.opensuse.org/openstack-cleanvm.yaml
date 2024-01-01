@@ -1,0 +1,69 @@
+
+- project:
+    name: openstack-cleanvm-Newton
+    disabled: false
+    release: Newton
+    image:
+      - SLE_12_SP2
+    jobs:
+      - 'openstack-cleanvm-{release}'
+
+- project:
+    name: openstack-cleanvm-Pike
+    disabled: false
+    release: Pike
+    image:
+      - SLE_12_SP3
+      - openSUSE-Leap-42.3
+    jobs:
+      - 'openstack-cleanvm-{release}'
+
+- project:
+    name: openstack-cleanvm-Rocky
+    disabled: false
+    release: Rocky
+    image:
+      - SLE_12_SP4
+      - openSUSE-Leap-15.0
+    jobs:
+      - 'openstack-cleanvm-{release}'
+
+- project:
+    name: openstack-cleanvm-Train
+    disabled: false
+    release: Train
+    image:
+      - openSUSE-Leap-15.1
+    jobs:
+      - 'openstack-cleanvm-{release}'
+
+- project:
+    name: openstack-cleanvm-Ussuri
+    disabled: false
+    release: Ussuri
+    image:
+      - openSUSE-Leap-15.2
+    jobs:
+      - 'openstack-cleanvm-{release}'
+
+- project:
+    name: openstack-cleanvm-Victoria
+    disabled: false
+    release: Victoria
+    image:
+      - openSUSE-Leap-15.2
+    jobs:
+      - 'openstack-cleanvm-{release}'
+
+- project:
+    name: openstack-cleanvm-Master
+    disabled: false
+    release: Master
+
+    triggers:
+      - timed: 'H 4 * * *'
+
+    image:
+      - openSUSE-Leap-15.2
+    jobs:
+      - 'openstack-cleanvm-{release}'

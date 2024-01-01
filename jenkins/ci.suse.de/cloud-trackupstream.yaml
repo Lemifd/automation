@@ -1,0 +1,94 @@
+- job:
+    name: 'cloud-trackupstream'
+    project-type: matrix
+
+    triggers:
+      - timed: 'H 5,19 * * *'
+
+    logrotate:
+      numToKeep: -1
+      daysToKeep: 30
+
+    axes:
+      - axis:
+          type: user-defined
+          name: component
+          values:
+            - crowbar
+            - crowbar-ui
+            - crowbar-core
+            - crowbar-openstack
+            - crowbar-ceph
+            - crowbar-ha
+            - crowbar-init
+            - openstack-dashboard-theme-HPE
+            - openstack-dashboard-theme-SUSE
+            - release-notes-suse-openstack-cloud
+            - documentation-suse-openstack-cloud
+            - caasp-openstack-heat-templates
+            - python-psql2mysql
+      - axis:
+          type: user-defined
+          name: project
+          values:
+            - Devel:Cloud:6:SAP:Staging
+            - Devel:Cloud:7:Staging
+            - Devel:Cloud:8:Staging
+            - Devel:Cloud:9:Staging
+      - axis:
+          type: slave
+          name: label
+          values:
+            - openstack-trackupstream
+    execution-strategy:
+      combination-filter: |
+        !(
+          (
+            [
+              "Devel:Cloud:6:SAP:Staging"
+            ].contains(project) &&
+            [
+              "crowbar-ui",
+              "crowbar-init",
+              "openstack-dashboard-theme-HPE",
+              "openstack-dashboard-theme-SUSE",
+              "release-notes-suse-openstack-cloud",
+              "documentation-suse-openstack-cloud",
+              "caasp-openstack-heat-templates",
+              "python-psql2mysql"
+            ].contains(component)
+          )
+          ||
+          (
+            [
+              "Devel:Cloud:7:Staging"
+            ].contains(project) &&
+            [
+              "openstack-dashboard-theme-HPE",
+              "documentation-suse-openstack-cloud"
+            ].contains(component)
+          )
+          ||
+          (
+            [
+              "Devel:Cloud:8:Staging"
+            ].contains(project) &&
+            [
+              "python-psql2mysql"
+            ].contains(component)
+          )
+          ||
+          (
+            [
+              "Devel:Cloud:9:Staging"
+            ].contains(project) &&
+            [
+              "openstack-dashboard-theme-HPE",
+              "python-psql2mysql"
+            ].contains(component)
+          )
+
+        )
+      sequential: true
+    builders:
+      - trackupstream

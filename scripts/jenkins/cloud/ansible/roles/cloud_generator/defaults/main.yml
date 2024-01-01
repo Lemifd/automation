@@ -1,0 +1,340 @@
+#
+# (c) Copyright 2018 SUSE LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License"); you may
+# not use this file except in compliance with the License. You may obtain
+# a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+# WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+# License for the specific language governing permissions and limitations
+# under the License.
+#
+---
+
+qe_ardana_bm_info_git_url: "https://gitlab.suse.de/cloud-qe/ardana-bm-info.git"
+qe_ardana_bm_info_dir: "{{ workspace_path }}/ardana-bm-info"
+
+clm_model: standalone
+availability_zones: 3
+
+rhel_distro_id: "rhel{{ rhel_os_version }}-x86_64"
+
+# Backend for designate: powerdns or bind
+designate_backend: bind
+
+# Regular expression matching disabled service components or component groups
+# (i.e. values in service_component_groups)
+disabled_services: ""
+
+# Comma separated values list of Crowbar barclamps to be deployed. If empty,
+# all applicable barclamps will be deployed.
+enabled_services: ""
+
+# Disable extra volume groups in the disk models generated for the virtual
+# cloud deployments, otherwise they will be implemented as Ceph volumes,
+# which have a latency higher than the ephemeral disk used for the root
+# partition, which is implemented using the local storage available on the
+# underlying OpenStack compute node.
+enable_extra_volume_groups: False
+
+swiftobj_disk_enabled: True
+
+enable_external_network_bridge: "{{ versioned_features.external_network_bridge.enabled }}"
+
+enable_designate_worker_producer: "{{ versioned_features.designate_worker_producer.enabled }}"
+
+cp_prefix: cp1
+max_host_prefix_len: "{{ 33-(cp_prefix|length) }}"
+host_prefix: "{{ ('ardana-' ~ cloud_env)[:max_host_prefix_len|int-1] if cloud_env is defined else 'ardana' }}"
+
+# First octets of the generated subnet prefixes for Ardana networks
+subnet_prefix:
+  ipv4: 192.168
+  ipv6: fd00:0:0
+
+# First octets of the generated subnet prefixes for Ardana neutron networks
+neutron_subnet_prefix:
+  ipv4: 172
+  ipv6: fd00:1:0
+
+service_component_groups:
+  COMMON:
+    - lifecycle-manager-target
+    - stunnel
+    - freezer-agent
+    - monasca-agent
+    - logging-rotate
+    - logging-producer
+  CLM:
+    - lifecycle-manager
+    - tempest
+    # Required for testing in (run-test.sh)
+    - openstack-client
+    - barbican-client
+    - ceilometer-client
+    - cinder-client
+    - designate-client
+    - glance-client
+    - heat-client
+    - ironic-client
+    - keystone-client
+    - magnum-client
+    - monasca-client
+    - neutron-client
+    - nova-client
+    - swift-client
+    - manila-client
+    - octavia-client
+  CORE:
+    - ntp-server
+    - ip-cluster
+    - "{{ designate_backend }}"
+    - memcached
+    - barbican-api
+    - barbican-worker
+    - cinder-api
+    - cinder-scheduler
+    - cinder-volume
+    - cinder-backup
+    - designate-api
+    - designate-central
+    - "{{ enable_designate_worker_producer | ternary('designate-worker', 'designate-pool-manager') }}"
+    - "{{ enable_designate_worker_producer | ternary('designate-producer', 'designate-zone-manager') }}"
+    - designate-mdns
+    - glance-api
+    #- glance-api:
+    #    ha_mode: false
+    #    glance_stores: 'file'
+    #    glance_default_store: 'file'
+    - glance-registry
+    - horizon
+    - heat-api
+    - heat-api-cfn
+    - heat-api-cloudwatch
+    - heat-engine
+    - keystone-api
+    - keystone-client
+    - magnum-api
+    - magnum-conductor
+    - nova-api
+    - nova-placement-api
+    - nova-scheduler
+    - nova-conductor
+    - nova-console-auth
+    - nova-novncproxy
+    - neutron-server
+    - neutron-ml2-plugin
+    - neutron-ml2-port-security
+    - octavia-api
+    - octavia-health-manager
+    - ops-console-web
+    - manila-api
+    - manila-share
+  DBMQ:
+    - mysql
+    - rabbitmq
+  NEUTRON:
+    - neutron-vpn-agent
+    - neutron-dhcp-agent
+    - neutron-metadata-agent
+    - neutron-openvswitch-agent
+  LMM:
+    - ceilometer-api
+    - ceilometer-polling
+    - ceilometer-agent-notification
+    - ceilometer-common
+    #- ceilometer-client
+    - cassandra
+    - kafka
+    - spark
+
+    # Freezer-api need to be installed on same node as logging-server
+    # as they share elasticsearch
+    - freezer-api
+    - logging-server
+
+    - storm
+    - monasca-api
+    - monasca-persister
+    - monasca-notifier
+    - monasca-threshold
+    #- monasca-client
+    - monasca-transform
+    - zookeeper
+  SWPAC:
+    - swift-proxy
+    - swift-account
+    - swift-container
+    - swift-ring-builder
+    #- swift-client
+  SWOBJ:
+    - swift-object
+  COMPUTE:
+    - nova-compute-kvm
+    - nova-compute
+    - neutron-l3-agent
+    - neutron-metadata-agent
+    - neutron-openvswitch-agent
+    - neutron-lbaasv2-agent
+  RHEL_COMPUTE:
+    - nova-compute-kvm
+    - nova-compute
+    - neutron-l3-agent
+    - neutron-metadata-agent
+    - neutron-openvswitch-agent
+    - neutron-lbaasv2-agent
+
+barclamps:
+  CORE:
+    aodh:
+      - aodh-server
+    barbican:
+      - barbican-controller
+    ceilometer:
+      - ceilometer-server
+      - ceilometer-central
+    cinder:
+      - cinder-controller
+      - cinder-volume
+    designate:
+      - designate-server
+      - designate-worker
+    glance:
+      - glance-server
+    heat:
+      - heat-server
+    horizon:
+      - horizon-server
+    ironic:
+      - ironic-server
+    keystone:
+      - keystone-server
+    magnum:
+      - magnum-server
+    manila:
+      - manila-server
+      - manila-share
+    monasca:
+      - monasca-agent
+      - monasca-log-agent
+    neutron:
+      - neutron-server
+    nova:
+      - nova-controller
+      - ec2-api
+    octavia:
+      - octavia-api
+      - octavia-backend
+    sahara:
+      - sahara-server
+    tempest:
+      - tempest
+    trove:
+      - trove-server
+
+  DBMQ:
+    database:
+      - database-server
+      - mysql-server
+    rabbitmq:
+      - rabbitmq-server
+  NEUTRON:
+    monasca:
+      - monasca-agent
+      - monasca-log-agent
+    neutron:
+      - neutron-network
+  LMM:
+    monasca:
+      - monasca-server
+      - monasca-agent
+  SWPAC:
+    ceilometer:
+      - ceilometer-swift-proxy-middleware
+    monasca:
+      - monasca-agent
+      - monasca-log-agent
+    swift:
+      - swift-proxy
+      - swift-ring-compute
+      - swift-dispersion
+  SWOBJ:
+    monasca:
+      - monasca-agent
+      - monasca-log-agent
+    swift:
+      - swift-storage
+  COMPUTE:
+    ceilometer:
+      - ceilometer-agent
+    monasca:
+      - monasca-agent
+      - monasca-log-agent
+    nova:
+      - nova-compute-kvm
+
+# barclamp roles that cannot be clustered, even when associated with a cluster
+# service group
+non_clustered_roles:
+  ceilometer-agent:
+  ceilometer-swift-proxy-middleware:
+  cinder-volume:
+  manila-share:
+  monasca-server:
+    max: 1
+  monasca-master:
+    max: 1
+  monasca-agent:
+  monasca-log-agent:
+  nova-compute-kvm:
+  swift-storage:
+  swift-dispersion:
+    max: 1
+  swift-ring-compute:
+    max: 1
+  trove-server:
+    max: 1
+  tempest:
+    max: 1
+
+# list of available Crowbar barclamps, in the order they must appear in a
+# Crowbar batch scenario file.
+# note: pacemaker and nfs_client are not in this list because they are handled
+# separately
+ordered_barclamps:
+  - database
+  - rabbitmq
+  - keystone
+  - swift
+#  - ceph
+  - monasca
+  - glance
+  - cinder
+  - neutron
+#  - ironic
+  - nova
+  - horizon
+  - ceilometer
+  - heat
+  - manila
+  - trove
+  - designate
+  - barbican
+  - octavia
+  - magnum
+  - sahara
+  - aodh
+  - tempest
+
+crowbar_networkingmode: single
+
+neutron_networkingplugin: openvswitch
+neutron_networkingmode: vxlan
+neutron_use_dvr: false
+neutron_use_l3_ha: false
+
+api_protocol: "{{ ssl_enabled|ternary('https', 'http') }}"

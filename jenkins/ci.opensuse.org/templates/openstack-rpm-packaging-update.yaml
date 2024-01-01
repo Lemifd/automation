@@ -1,0 +1,32 @@
+- job-template:
+    name: 'openstack-rpm-packaging-update-{release}'
+    node: cloud-trackupstream
+    description: |
+      Job to update periodically Cloud:OpenStack:Upstream:{release} with data from the OpenStack rpm-packaging project.
+      <b>This job is managed by JJB!</b>
+      Changes must be done in <a href='https://github.com/SUSE-Cloud/automation/tree/master/jenkins/ci.opensuse.org/templates/'>git</a>
+
+    builders:
+      - shell: |
+          #!/bin/bash -x
+          export OSCAPI="https://api.opensuse.org"
+          export OBS_PROJECT="Cloud:OpenStack:Upstream:{release}"
+          export RELEASE="{release}"
+
+          mkdir -p ~/.cache/download_files/file  ~/.cache/download_files/filename
+
+          set -e
+
+          if [ "{release}" != "Master" ]; then
+              lcrelease="${{RELEASE,,}}"
+              rm -f ${{lcrelease}}.tar.gz
+              wget -c https://opendev.org/openstack/rpm-packaging/archive/stable/${{lcrelease}}.tar.gz
+              rm -rf rpm-packaging
+              tar xf ${{lcrelease}}.tar.gz
+          else
+              rm -f master.tar.gz
+              wget -c https://opendev.org/openstack/rpm-packaging/archive/master.tar.gz
+              rm -rf rpm-packaging
+              tar xf master.tar.gz
+          fi
+          /usr/local/bin/createproject.py rpm-packaging ${{OBS_PROJECT}}

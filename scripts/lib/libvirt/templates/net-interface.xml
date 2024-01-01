@@ -1,0 +1,9 @@
+<interface type='network'>
+  <mac address='$macaddress'/>
+  <target dev='$cloud-$nodecounter-$nicindex'/>
+  <source network='$cloud-$net'/>
+  <model type='$nicmodel'/>
+  $nicdriver
+  $mainnicaddress
+  <boot order='$bootorder'/>
+</interface>

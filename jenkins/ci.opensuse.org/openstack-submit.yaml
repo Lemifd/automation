@@ -1,0 +1,87 @@
+- job:
+    name: 'openstack-submit'
+    node: cloud-trackupstream
+
+    parameters:
+      - string:
+          name: openstack_project
+          default: None
+          description: name of the main project that should be updated with packages from its staging project
+
+    builders:
+      - shell: |
+          #!/bin/bash -x
+          case $openstack_project in
+            Master)
+              echo "Master project, skip job, do not fail (e.g. for Master project)"
+              exit 0
+              ;;
+          esac
+
+          OSC="osc -A https://api.opensuse.org"
+          COS="Cloud:OpenStack:$openstack_project"
+          COSS="$COS:Staging"
+          COST="$COS:ToTest"
+          export BS_CHECKOUT=/home/jenkins/OBS_CHECKOUT/$COSS
+          submitcmd="$OSC copypac -K -e"
+          OSCBUILDDIST=SLE_11_SP3
+
+          case $COS in
+            Cloud:OpenStack:[L]*)
+              OSCBUILDDIST=SLE_12
+            ;;
+            Cloud:OpenStack:[M]*)
+              OSCBUILDDIST=SLE_12_SP1
+            ;;
+            Cloud:OpenStack:[N]*)
+              OSCBUILDDIST=SLE_12_SP2
+            ;;
+            Cloud:OpenStack:[OPQ]*)
+              OSCBUILDDIST=SLE_12_SP3
+            ;;
+            Cloud:OpenStack:[R]*)
+              OSCBUILDDIST=SLE_12_SP4
+            ;;
+            Cloud:OpenStack:[S]*)
+              OSCBUILDDIST=SLE_15
+            ;;
+            Cloud:OpenStack:[T]*)
+              OSCBUILDDIST=SLE_15_SP1
+            ;;
+            *) echo "Please add support for the project: $openstack_project"
+              exit 1
+            ;;
+          esac
+
+          if [[ "$COS" =~ (disabled) ]]; then
+              # TODO replace this once the osc here is new enough to have
+              # https://github.com/openSUSE/osc/commit/fb80026651c47d262dbff33136ae5306ff83aff3
+              $OSC api -m POST "/source/${COST}?cmd=release&nodelay=1"
+              exit 0
+          fi
+
+          # first ls, then loop in order to catch failing 'osc ls' calls
+          components=`$OSC ls $COSS 2>/dev/null`
+
+          for COMPONENT in $components
+          do
+          cd $BS_CHECKOUT || exit 1
+          if [ ! -d $COMPONENT ]; then
+              osc co $COMPONENT || exit 1
+          fi
+          cd $COMPONENT || exit 1
+
+          if ! grep -q "<linkinfo" .osc/_files; then
+              echo "$COMPONENT is not a link; please fix it in $COSS and ensure the checkout of the package in this worker is up-to-date"
+              exit 2
+          fi
+
+          if $OSC rdiff $COS $COMPONENT $COSS | grep .  &&  $OSC api /build/$COSS/$OSCBUILDDIST/x86_64/$COMPONENT/_status | grep -q 'code="succeeded"'
+          then
+              $E $submitcmd $COSS $COMPONENT $COS
+          fi
+          done
+
+    wrappers:
+      - build-name:
+          name: '#${BUILD_NUMBER} / C:O:${ENV,var="openstack_project"}'

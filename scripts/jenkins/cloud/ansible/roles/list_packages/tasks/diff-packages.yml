@@ -1,0 +1,32 @@
+#
+# (c) Copyright 2020 SUSE LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License"); you may
+# not use this file except in compliance with the License. You may obtain
+# a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+# WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+# License for the specific language governing permissions and limitations
+# under the License.
+#
+---
+
+
+- name: Create a diff of installed packages and safe into a file in yaml
+  diff_yaml:
+    file1: "{{ diff_tmp_dir }}/rpms/rpms_{{ item_virtual_hosts }}_{{ state1 }}.yaml"
+    file2: "{{ diff_tmp_dir }}/rpms/rpms_{{ item_virtual_hosts }}_{{ state2 }}.yaml"
+    output: "{{ diff_tmp_dir }}/rpms/diffs/rpms_{{ item_virtual_hosts }}.yaml"
+  delegate_to: localhost
+  register: diff_files
+  loop: "{{ [cloud_env]+groups['cloud_virt_hosts']|flatten(levels=1) }}"
+  loop_control:
+    loop_var: item_virtual_hosts
+
+- debug:
+    var: diff_files
+    verbosity: 1
